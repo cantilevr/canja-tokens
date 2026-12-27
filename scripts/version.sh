@@ -5,7 +5,7 @@ set -euo pipefail
 
 package=$(jq -r .name package.json)
 if ! versions=$(npm view "$package" versions --json); then
-  if [[ $(jq -r '.error.code?' <<<"$versions") != E404 ]]; then
+  if [[ $(jq -r '.error.code' <<<"$versions") != E404 ]]; then
     echo "could not read the versions of $package: $versions" >&2
     exit 1
   fi
