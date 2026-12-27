@@ -3,7 +3,6 @@
   "extends": ["config:recommended"],
   "semanticCommits": "disabled",
   "commitMessagePrefix": "CANJA-0:",
-  "labels": ["no-release"],
   "packageRules": [
     {
       "matchUpdateTypes": ["minor", "patch"],

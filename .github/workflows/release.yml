@@ -8,102 +8,73 @@ on:
         description: The integration branch to rebuild, never main
         required: true
         type: string
-      bump:
-        description: The release label the rebuild takes
-        required: true
-        type: choice
-        options: [patch, minor, major]
 concurrency:
   group: release
+  queue: max
   cancel-in-progress: false
 permissions:
   contents: write
   packages: write
 jobs:
   release:
-    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.merged && github.base_ref != 'main')
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.merged && github.base_ref != 'main' && !startsWith(github.base_ref, 'canja-'))
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      BRANCH: ${{ inputs.branch || github.base_ref }}
     steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
-      - id: target
-        name: Target
-        env:
-          EVENT: ${{ github.event_name }}
-          BRANCH: ${{ inputs.branch }}
-          BUMP: ${{ inputs.bump }}
-          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
-          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
-          PR: ${{ github.event.pull_request.number }}
-          TITLE: ${{ github.event.pull_request.title }}
+      - name: Refuse anything but an integration branch
         run: |
-          if [ "$EVENT" = workflow_dispatch ]; then
-            if [[ ! $BRANCH =~ ^[^/]+/[^/]+$ || $BRANCH == refs/* || $BRANCH == canja-* || $BRANCH == renovate/* ]]; then
-              echo "not an integration branch: $BRANCH" >&2
-              exit 1
-            fi
-            sha=$(git ls-remote --exit-code --heads origin "refs/heads/$BRANCH" |
-              awk -v ref="refs/heads/$BRANCH" '$2 == ref { print $1 }') || true
-            if [ -z "$sha" ]; then
-              echo "no branch $BRANCH" >&2
-              exit 1
-            fi
-            tag=$(git ls-remote --tags origin 'v*' |
-              awk -v sha="$sha" '$1 == sha { sub(/^refs\/tags\//, "", $2); sub(/\^\{\}$/, "", $2); print $2; exit }')
-            if [ -n "$tag" ]; then
-              echo "$BRANCH's head ${sha:0:7} is already released as $tag" >&2
-              exit 1
-            fi
-            {
-              echo "sha=$sha"
-              echo "labels=$BUMP"
-              echo "notes=Rebuild of $BRANCH at ${sha:0:7}"
-            } >> "$GITHUB_OUTPUT"
-          else
-            {
-              echo "sha=$MERGE_SHA"
-              echo "labels=$LABELS"
-              echo "notes=#$PR $TITLE"
-            } >> "$GITHUB_OUTPUT"
+          if [[ ! $BRANCH =~ ^[^/]+/[^/]+$ || $BRANCH == refs/* || $BRANCH == canja-* || $BRANCH == renovate/* ]]; then
+            echo "not an integration branch: $BRANCH" >&2
+            exit 1
           fi
       - uses: actions/checkout@v7
         with:
-          ref: ${{ steps.target.outputs.sha }}
-      - id: next
-        name: Next version
-        env:
-          GH_TOKEN: ${{ github.token }}
-          LABELS: ${{ steps.target.outputs.labels }}
-        run: |
-          tag=$(gh release view --json tagName -q .tagName 2>/dev/null || true)
-          scripts/version.sh "$LABELS" "$tag" >> "$GITHUB_OUTPUT"
-      - if: steps.next.outputs.version != ''
-        uses: pnpm/action-setup@v6
-      - if: steps.next.outputs.version != ''
-        uses: actions/setup-node@v7
+          ref: ${{ github.event.pull_request.merge_commit_sha || format('refs/heads/{0}', inputs.branch) }}
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version-file: package.json
           cache: pnpm
           registry-url: https://npm.pkg.github.com
           scope: "@cantilevr"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - id: next
+        name: Next version, unless there is nothing to release
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          head=$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)
+          tag=$(git ls-remote origin 'refs/tags/v0.0.*' | awk -v sha="$sha" '$1 == sha { sub("refs/tags/", "", $2); print $2 }')
+          if [[ $sha != "$head" ]]; then
+            echo "::notice::Nothing published: ${sha:0:7} is no longer the head of $BRANCH"
+          elif [[ -n $tag ]]; then
+            echo "::notice::Nothing published: ${sha:0:7} is already released as $tag"
+          else
+            version=$(scripts/version.sh)
+            echo "version=$version" >>"$GITHUB_OUTPUT"
+          fi
       - name: Publish
         if: steps.next.outputs.version != ''
         env:
           NODE_AUTH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.next.outputs.version }}
         run: |
-          pnpm install --frozen-lockfile
-          pnpm build
           npm pkg set version="$VERSION"
           pnpm publish --no-git-checks
-      - name: Release
+      - name: Tag
         if: steps.next.outputs.version != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          SHA: ${{ steps.target.outputs.sha }}
           VERSION: ${{ steps.next.outputs.version }}
-          BUMP: ${{ steps.next.outputs.bump }}
-          NOTES: ${{ steps.target.outputs.notes }}
         run: |
-          gh release create "v$VERSION" --target "$SHA" --title "v$VERSION" --notes "$NOTES ($BUMP)"
+          sha=$(git rev-parse HEAD)
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/v$VERSION" -f "sha=$sha" --silent
+          echo "::notice::Published $VERSION from ${sha:0:7}"
