@@ -1,35 +1,17 @@
 #!/usr/bin/env bash
-# The version merging a pull request releases, from its release label (doc-6, canja-tokens labels).
-# Usage: version.sh <labels, comma-separated> [<latest tag>]
-# Prints "bump=<major|minor|patch|no-release>" and "version=<x.y.z>", empty when nothing is released.
+# Prints the version the next release takes: one more than the package's highest on GitHub Packages, or
+# 0.0.1 when it has none.
 set -euo pipefail
 
-labels=${1-}
-latest=${2:-}
-
-bumps=()
-IFS=, read -ra names <<<"$labels"
-for name in "${names[@]+"${names[@]}"}"; do
-  case $name in major | minor | patch | no-release) bumps+=("$name") ;; esac
-done
-if ((${#bumps[@]} != 1)); then
-  echo "needs exactly one of the labels major, minor, patch, no-release; has ${#bumps[@]}" >&2
-  exit 1
-fi
-bump=${bumps[0]}
-
-if [[ $bump == no-release ]]; then
-  version=
-elif [[ -z $latest ]]; then
-  version=0.1.0
-else
-  [[ $latest =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || { echo "not a version tag: $latest" >&2; exit 1; }
-  major=${BASH_REMATCH[1]} minor=${BASH_REMATCH[2]} patch=${BASH_REMATCH[3]}
-  case $bump in
-    major) version=$((major + 1)).0.0 ;;
-    minor) version=$major.$((minor + 1)).0 ;;
-    patch) version=$major.$minor.$((patch + 1)) ;;
-  esac
+package=$(jq -r .name package.json)
+if ! versions=$(npm view "$package" versions --json); then
+  if [[ $(jq -r '.error.code?' <<<"$versions") != E404 ]]; then
+    echo "could not read the versions of $package: $versions" >&2
+    exit 1
+  fi
+  versions='[]'
 fi
 
-printf 'bump=%s\nversion=%s\n' "$bump" "$version"
+# npm prints a single version as a string, not a list.
+highest=$(jq '[.] | flatten | map(ltrimstr("0.0.") | tonumber) | max // 0' <<<"$versions")
+echo "0.0.$((highest + 1))"

@@ -1,11 +1,11 @@
 {
-  "name": "@cantilevr/lume-tokens",
+  "name": "@cantilevr/canja-tokens",
   "version": "0.0.0",
-  "description": "lume's design tokens",
+  "description": "Canja's design tokens",
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/cantilevr/lume-tokens.git"
+    "url": "git+https://github.com/cantilevr/canja-tokens.git"
   },
   "files": [
     "dist"
