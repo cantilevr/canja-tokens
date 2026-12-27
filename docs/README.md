@@ -1,6 +1,6 @@
-# lume-tokens docs
+# canja-tokens docs
 
-The values lume's look is made of, and nothing else: no components, no copy, nothing about lume's data.
+The values Canja's look is made of, and nothing else: no components, no copy, nothing about Canja's data.
 Each app owns its components and builds them on these values; branding changes the values only.
 
 ## How it's built
@@ -24,7 +24,7 @@ Each app owns its components and builds them on these values; branding changes t
 ## The tokens
 
 shadcn's neutral theme, light only, in hex; the steps of spacing, type, the column, the breakpoint
-and the border width the site designs use (lume-designs `src/site/Pages.tsx`); and the `sm`
+and the border width the site designs use (canja-designs `src/site/Pages.tsx`); and the `sm`
 breakpoint Console's components use. They take the values of Tailwind's default theme, in its units
 and under its theme names, so that in Console and Cellar the tokens' values are the ones Tailwind
 would give. Sizes are in rem so they follow the reader's font size; px below is at a 16px root.
@@ -73,10 +73,10 @@ would give. Sizes are in rem so they follow the reader's font size; px below is 
 | `breakpoint.md` | `--breakpoint-md`, and `@custom-media --breakpoint-md` | `48rem` (768px); `(min-width: 48rem)` |
 
 - `size.control` is every control's least height: 36px with a mouse, 44px on touch. `@media (pointer:
-  coarse)` gives the touch height without JavaScript, for lume-cellar's pages; Console also sets
+  coarse)` gives the touch height without JavaScript, for canja-cellar's pages; Console also sets
   `data-pointer` on `<html>` from the same media query.
 - `spacing.base` is the step Tailwind multiplies; the `spacing.<n>` steps are `n` times it, set
-  explicitly because lume-site's lint refuses `calc()`. `--spacing-1\.5` is the name Tailwind gives
+  explicitly because canja-site's lint refuses `calc()`. `--spacing-1\.5` is the name Tailwind gives
   the `1.5` step.
 - `container.3xl` is the column the site's pages are set in; `breakpoint.md` is where they widen.
   `breakpoint.sm` isn't in the site designs: Console's components use it (shadcn's alert dialog, the
@@ -108,11 +108,11 @@ would give. Sizes are in rem so they follow the reader's font size; px below is 
 |---|---|
 | A web app | `@import "@cantilevr/lume-tokens/tokens.css";` before its own Tailwind theme, which maps the variables as shadcn's `index.css` does |
 | A web app's breakpoints, with Tailwind | `@plugin "@cantilevr/lume-tokens/tailwind";` in its CSS, after `@import "tailwindcss";` |
-| The emails | `import { color } from "@cantilevr/lume-tokens"`, in `lume-api/emails/` |
+| The emails | `import { color } from "@cantilevr/lume-tokens"`, in `canja-api/emails/` |
 
 ## Versions
 
-A label on the pull request, required by CI (see `lume-backlog`'s Development lifecycle): a token removed
+A label on the pull request, required by CI (see `canja-backlog`'s Development lifecycle): a token removed
 or renamed is `major`; one added, or a value changed on purpose, is `minor`; a wrong value fixed is
 `patch`; nothing published changed is `no-release`.
 
@@ -137,7 +137,7 @@ or renamed is `major`; one added, or a value changed on purpose, is `minor`; a w
   hand (doc-6, Tasks with no milestone) with the branch and a bump, `patch`, `minor` or `major`, in
   place of the label: it versions, publishes and tags the head as a merge would, and its release notes
   read `Rebuild of <branch> at <short sha> (<bump>)`. It takes only an integration branch: a name of
-  the form `<a>/<b>`, not starting `lume-`, `refs/` nor `renovate/`, that exists on `origin`; it
+  the form `<a>/<b>`, not starting `canja-`, `refs/` nor `renovate/`, that exists on `origin`; it
   checks out the head it found there, and refuses anything else before building. It also refuses a
   head that already carries a `v*` tag, since it is released. A run that fails partway is recovered
   with "Re-run failed jobs" on that run, not by running the workflow again.

@@ -39,7 +39,7 @@ jobs:
           TITLE: ${{ github.event.pull_request.title }}
         run: |
           if [ "$EVENT" = workflow_dispatch ]; then
-            if [[ ! $BRANCH =~ ^[^/]+/[^/]+$ || $BRANCH == refs/* || $BRANCH == lume-* || $BRANCH == renovate/* ]]; then
+            if [[ ! $BRANCH =~ ^[^/]+/[^/]+$ || $BRANCH == refs/* || $BRANCH == canja-* || $BRANCH == renovate/* ]]; then
               echo "not an integration branch: $BRANCH" >&2
               exit 1
             fi
