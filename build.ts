@@ -22,7 +22,7 @@ const groups = (tokens: TransformedToken[]) => {
 };
 
 StyleDictionary.registerFormat({
-  name: "lume/css",
+  name: "canja/css",
   format: ({ dictionary }) => {
     const blocks = new Map<string, string[]>();
     const queries: string[] = [];
@@ -45,7 +45,7 @@ StyleDictionary.registerFormat({
 });
 
 StyleDictionary.registerFormat({
-  name: "lume/js",
+  name: "canja/js",
   format: ({ dictionary }) =>
     Object.entries(groups(dictionary.allTokens))
       .map(([group, values]) => `export const ${group} = ${JSON.stringify(values, null, 2)}\n`)
@@ -53,7 +53,7 @@ StyleDictionary.registerFormat({
 });
 
 StyleDictionary.registerFormat({
-  name: "lume/dts",
+  name: "canja/dts",
   format: ({ dictionary }) =>
     Object.entries(groups(dictionary.allTokens))
       .map(([group, values]) => {
@@ -67,7 +67,7 @@ StyleDictionary.registerFormat({
 });
 
 StyleDictionary.registerFormat({
-  name: "lume/tailwind",
+  name: "canja/tailwind",
   format: ({ dictionary }) => {
     const screens = Object.fromEntries(
       dictionary.allTokens
@@ -88,10 +88,10 @@ const sd = new StyleDictionary({
       transforms: ["name/kebab"],
       buildPath: "dist/",
       files: [
-        { destination: "tokens.css", format: "lume/css" },
-        { destination: "index.js", format: "lume/js" },
-        { destination: "index.d.ts", format: "lume/dts" },
-        { destination: "tailwind.js", format: "lume/tailwind" },
+        { destination: "tokens.css", format: "canja/css" },
+        { destination: "index.js", format: "canja/js" },
+        { destination: "index.d.ts", format: "canja/dts" },
+        { destination: "tailwind.js", format: "canja/tailwind" },
       ],
     },
   },
