@@ -5,5 +5,5 @@ on:
 permissions: {}
 jobs:
   send:
-    uses: cantilevr/lume-backlog/.github/workflows/send-task-status.yml@main
+    uses: cantilevr/canja-backlog/.github/workflows/send-task-status.yml@main
     secrets: inherit
